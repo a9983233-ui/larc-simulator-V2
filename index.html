@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LARC 임상 패턴 시뮬레이터 | 순천향대학교 부천병원 MDT</title>
+<meta name="description" content="국소 진행성 직장암(LARC) DM/LR 이중 축 위험도 분류 기반 치료 패턴 시뮬레이터. Modified Delphi Study Ver 3.2 — 순천향대학교 부천병원 MDT.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* ===== RESET & ROOT ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --ink:        #1C1F24;
+  --ink-mid:    #3D4552;
+  --ink-light:  #6B7585;
+  --ink-faint:  #A0A8B4;
+  --rule:       #D8DCE5;
+  --surface:    #F5F6F9;
+  --white:      #FFFFFF;
+
+  --dm-accent:  #1756A9;
+  --dm-soft:    #E8EFF9;
+  --lr-accent:  #A92B17;
+  --lr-soft:    #F9EAE8;
+
+  --p1-h: #8B1714; --p1-bg: #FDF1F0; --p1-bd: #ECA9A4;
+  --p2-h: #7A4208; --p2-bg: #FDF8EE; --p2-bd: #E8C97A;
+  --p3-h: #1A5C31; --p3-bg: #F0FAF4; --p3-bd: #82C99A;
+  --p4-h: #7A4208; --p4-bg: #FDF8EE; --p4-bd: #E8C97A;
+  --p5-h: #0D4C8A; --p5-bg: #EEF5FD; --p5-bd: #7EB8EC;
+  --p6-h: #0D5C42; --p6-bg: #EBF9F4; --p6-bd: #5DC4A0;
+
+  --r4: 4px; --r8: 8px; --r12: 12px; --r16: 16px;
+  --shadow: 0 1px 4px rgba(0,0,0,.07), 0 4px 16px rgba(0,0,0,.05);
+  --t: .18s ease;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Noto Sans KR', sans-serif;
+  background: var(--surface);
+  color: var(--ink);
+  line-height: 1.6;
+  min-height: 100vh;
+  font-size: 14px;
+}
+
+/* ===== TOPBAR ===== */
+.topbar {
+  position: sticky; top: 0; z-index: 200;
+  background: var(--ink);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 1.5rem; height: 48px;
+  border-bottom: 1px solid rgba(255,255,255,.06);
+}
+.topbar-l { display: flex; align-items: center; gap: 10px; }
+.topbar-brand {
+  font-family: 'Libre Baskerville', serif;
+  font-size: 14px; color: #fff; letter-spacing: .01em;
+}
+.topbar-sep { width:1px; height:16px; background: rgba(255,255,255,.15); }
+.topbar-sub { font-size: 11px; color: rgba(255,255,255,.45); font-weight: 300; }
+.topbar-badge {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; padding: 2px 8px;
+  border-radius: 3px;
+  background: rgba(255,255,255,.09);
+  color: rgba(255,255,255,.55);
+  letter-spacing: .05em;
+}
+
+/* ===== HERO ===== */
+.hero {
+  background: var(--ink);
+  padding: 2.5rem 1.5rem 2rem;
+  border-bottom: 1px solid rgba(255,255,255,.06);
+}
+.hero-inner { max-width: 1060px; margin: 0 auto; }
+.hero-eyebrow {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; letter-spacing: .12em;
+  color: rgba(255,255,255,.35); text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.hero-title {
+  font-family: 'Libre Baskerville', serif;
+  font-size: clamp(20px, 3vw, 30px);
+  color: #fff; line-height: 1.25; margin-bottom: 8px;
+}
+.hero-title em { color: #7EB8EC; font-style: normal; }
+.hero-desc { font-size: 13px; color: rgba(255,255,255,.5); font-weight: 300; max-width: 560px; line-height: 1.75; margin-bottom: 1.25rem; }
+.hero-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.hero-pill {
+  font-size: 10px; padding: 3px 9px; border-radius: 20px;
+  border: 1px solid rgba(255,255,255,.12);
+  color: rgba(255,255,255,.5);
+}
+
+/* ===== NOTICE ===== */
+.notice-bar {
+  background: #EBF0FA; border-bottom: 1px solid #C5D3EE;
+  padding: .6rem 1.5rem;
+  font-size: 12px; color: #0D4C8A;
+  display: flex; align-items: center; gap: 8px;
+}
+.notice-bar strong { font-weight: 600; }
+
+/* ===== LAYOUT ===== */
+.page { max-width: 1060px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+
+.app-grid {
+  display: grid;
+  grid-template-columns: 400px 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+@media (max-width: 820px) {
+  .app-grid { grid-template-columns: 1fr; }
+}
+
+/* ===== SECTION HEADER ===== */
+.sec-title {
+  font-size: 10px; font-weight: 600;
+  letter-spacing: .1em; text-transform: uppercase;
+  color: var(--ink-light); margin-bottom: 10px;
+}
+
+/* ===== CARD ===== */
+.card {
+  background: var(--white);
+  border-radius: var(--r12);
+  border: 1px solid var(--rule);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  margin-bottom: 1rem;
+}
+.card-hd {
+  padding: .75rem 1rem;
+  border-bottom: 1px solid var(--rule);
+  display: flex; align-items: center; gap: 9px;
+}
+.card-ico {
+  width: 28px; height: 28px; border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; flex-shrink: 0;
+}
+.ico-dm { background: var(--dm-soft); }
+.ico-lr { background: var(--lr-soft); }
+.ico-mod { background: #EDF5EE; }
+.card-hd-text .ct { font-size: 12px; font-weight: 600; color: var(--ink); }
+.card-hd-text .cs { font-size: 11px; color: var(--ink-light); margin-top: 1px; }
+.card-bd { padding: .875rem 1rem; }
+
+/* ===== AXIS LABEL ===== */
+.axis-tag {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; font-weight: 500;
+  padding: 2px 8px; border-radius: 4px;
+  margin-bottom: 8px; letter-spacing: .04em;
+}
+.ax-dm { background: var(--dm-soft); color: var(--dm-accent); }
+.ax-lr { background: var(--lr-soft); color: var(--lr-accent); }
+
+/* ===== FACTOR ITEM ===== */
+.fi-group-label {
+  font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink-faint); margin: 10px 0 6px;
+}
+.fi-group-label:first-child { margin-top: 0; }
+
+.fi {
+  display: flex; align-items: flex-start; gap: 9px;
+  padding: 8px 9px; border-radius: var(--r8);
+  cursor: pointer; border: 1.5px solid transparent;
+  transition: background var(--t), border-color var(--t);
+  margin-bottom: 3px; user-select: none;
+}
+.fi:hover { background: var(--surface); }
+.fi.on-dm { background: var(--dm-soft); border-color: #A8C4EC; }
+.fi.on-lr { background: var(--lr-soft); border-color: #ECA8A4; }
+
+.fi input[type=checkbox] {
+  width: 15px; height: 15px; border-radius: 3px;
+  flex-shrink: 0; margin-top: 2px; cursor: pointer;
+  accent-color: var(--dm-accent);
+}
+.fi input[type=checkbox].lr { accent-color: var(--lr-accent); }
+
+.fi-name { font-size: 12px; font-weight: 500; color: var(--ink); line-height: 1.4; }
+.fi-desc { font-size: 11px; color: var(--ink-light); margin-top: 2px; line-height: 1.4; }
+
+/* ===== RISK METER ===== */
+.meter { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--rule); }
+.meter-row { display: flex; align-items: center; gap: 8px; }
+.meter-bars { display: flex; gap: 3px; flex: 1; }
+.mbar { flex:1; height: 4px; border-radius: 3px; background: var(--rule); transition: background .3s; }
+.mbar.low  { background: #2ECC71; }
+.mbar.int  { background: #E8A020; }
+.mbar.high { background: #E74C3C; }
+.meter-lbl { font-family: 'IBM Plex Mono', monospace; font-size: 11px; min-width: 88px; font-weight: 500; }
+.ml-none { color: var(--ink-faint); }
+.ml-low  { color: #1A7840; }
+.ml-int  { color: #8A5400; }
+.ml-high { color: #A92B17; }
+
+/* ===== MODIFIER ===== */
+.mod-section {
+  font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink-faint); margin: 12px 0 6px; padding-top: 10px;
+  border-top: 1px solid var(--rule);
+}
+.mod-section:first-child { margin-top: 0; border-top: none; padding-top: 0; }
+.mi {
+  display: flex; align-items: center; gap: 9px;
+  padding: 7px 9px; border-radius: var(--r8);
+  cursor: pointer; border: 1.5px solid transparent;
+  transition: background var(--t);
+  margin-bottom: 2px;
+}
+.mi:hover { background: var(--surface); }
+.mi.on { background: #EDF5EE; border-color: #9ACFAE; }
+.mi-code {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; font-weight: 500; color: var(--ink-faint);
+  flex-shrink: 0; min-width: 24px;
+}
+.mi-text { font-size: 11.5px; color: var(--ink-mid); flex: 1; line-height: 1.4; }
+
+/* ===== RIGHT COLUMN ===== */
+
+/* stats */
+.stats-row {
+  display: grid; grid-template-columns: repeat(3,1fr); gap: 8px;
+  margin-bottom: 1rem;
+}
+.stat {
+  background: var(--white);
+  border: 1px solid var(--rule);
+  border-radius: var(--r8);
+  padding: 10px 10px 8px;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+.stat-val { font-family: 'IBM Plex Mono', monospace; font-size: 24px; font-weight: 500; display: block; line-height: 1; margin-bottom: 4px; }
+.sv-dm { color: var(--dm-accent); }
+.sv-lr { color: var(--lr-accent); }
+.sv-p  { color: var(--ink); }
+.stat-key { font-size: 10px; color: var(--ink-faint); font-weight: 500; letter-spacing: .04em; }
+
+/* matrix card */
+.mx-wrap { padding: .875rem 1rem 1rem; }
+.mx-label { font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-light); margin-bottom: 8px; }
+.matrix {
+  display: grid;
+  grid-template-columns: 44px repeat(3,1fr);
+  gap: 3px;
+  margin-bottom: 8px;
+}
+.mx-corner { }
+.mx-chdr {
+  font-size: 10px; font-weight: 600; color: var(--ink-light);
+  text-align: center; padding: 5px 4px;
+  background: var(--surface); border-radius: 5px;
+  line-height: 1.3;
+}
+.mx-rhdr {
+  font-size: 10px; font-weight: 600; color: var(--ink-light);
+  display: flex; align-items: center; justify-content: flex-end;
+  padding-right: 5px; text-align: right; line-height: 1.3;
+}
+.mxc {
+  border-radius: 7px; padding: 7px 4px; text-align: center;
+  cursor: default; transition: transform .2s, box-shadow .2s;
+  border: 2px solid transparent;
+}
+.mxc .mc { font-size: 12px; font-weight: 700; display: block; }
+.mxc .ms { font-size: 9px; display: block; margin-top: 1px; opacity: .7; line-height: 1.3; }
+.mxc.mp1 { background: var(--p1-bg); color: var(--p1-h); }
+.mxc.mp2 { background: var(--p2-bg); color: var(--p2-h); }
+.mxc.mp3 { background: var(--p3-bg); color: var(--p3-h); }
+.mxc.mp4 { background: var(--p4-bg); color: var(--p4-h); }
+.mxc.mp5 { background: var(--p5-bg); color: var(--p5-h); }
+.mxc.mp6 { background: var(--p6-bg); color: var(--p6-h); }
+.mxc.active { transform: scale(1.07); box-shadow: 0 0 0 2.5px var(--dm-accent); z-index: 2; position: relative; }
+.mx-hint { font-size: 10px; color: var(--ink-faint); line-height: 1.5; }
+
+/* result card */
+.result-card {
+  border-radius: var(--r12);
+  padding: 1.125rem;
+  border: 2px solid var(--rule);
+  background: var(--surface);
+  margin-bottom: 1rem;
+  transition: background .25s, border-color .25s;
+  animation: fadeUp .2s ease;
+}
+.result-card.rp1 { background: var(--p1-bg); border-color: var(--p1-bd); }
+.result-card.rp2 { background: var(--p2-bg); border-color: var(--p2-bd); }
+.result-card.rp3 { background: var(--p3-bg); border-color: var(--p3-bd); }
+.result-card.rp4 { background: var(--p4-bg); border-color: var(--p4-bd); }
+.result-card.rp5 { background: var(--p5-bg); border-color: var(--p5-bd); }
+.result-card.rp6 { background: var(--p6-bg); border-color: var(--p6-bd); }
+.rc-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 9px; }
+.rc-title { font-size: 13px; font-weight: 700; color: var(--ink); line-height: 1.4; }
+.rc-sub { font-size: 11px; color: var(--ink-light); margin-top: 2px; }
+.rc-pill {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px; font-weight: 600;
+  padding: 3px 10px; border-radius: 20px;
+  flex-shrink: 0; white-space: nowrap;
+}
+.pp1 { background: var(--p1-bd); color: var(--p1-h); }
+.pp2 { background: var(--p2-bd); color: var(--p2-h); }
+.pp3 { background: var(--p3-bd); color: var(--p3-h); }
+.pp4 { background: var(--p4-bd); color: var(--p4-h); }
+.pp5 { background: var(--p5-bd); color: var(--p5-h); }
+.pp6 { background: var(--p6-bd); color: var(--p6-h); }
+.rc-rule { height: 1px; background: rgba(0,0,0,.06); margin: 8px 0; }
+.rc-tx { font-size: 12.5px; color: var(--ink); line-height: 1.75; margin-bottom: 7px; }
+.rc-evidence {
+  font-size: 11.5px; color: var(--ink-mid); line-height: 1.65; font-style: italic;
+  padding: 8px 10px; background: rgba(255,255,255,.55);
+  border-radius: 6px; border-left: 3px solid rgba(0,0,0,.1);
+  margin-bottom: 7px;
+}
+.rc-ref { font-size: 11px; color: var(--ink-faint); line-height: 1.6; }
+
+/* compression legend */
+.compress-row {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: rgba(255,255,255,.6);
+  border: 1px solid var(--rule);
+  margin-bottom: 5px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.compress-pill {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; font-weight: 600;
+  padding: 1px 7px; border-radius: 10px;
+  flex-shrink: 0; margin-top: 1px;
+}
+.compress-cells { color: var(--ink-light); flex: 1; }
+.compress-reason { color: var(--ink-mid); }
+
+/* modifier result */
+.mod-result {
+  background: var(--white);
+  border: 1px solid var(--rule);
+  border-radius: var(--r12);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  margin-bottom: 1rem;
+  display: none;
+  animation: fadeUp .2s ease;
+}
+.mod-result-hd {
+  padding: 8px 12px;
+  background: #EDF5EE; border-bottom: 1px solid #B8DEC4;
+  font-size: 11.5px; font-weight: 600; color: #1A5C31;
+}
+.mod-result-bd { padding: 8px 12px; }
+.mod-result-item {
+  display: flex; gap: 8px;
+  font-size: 11.5px; color: var(--ink-mid);
+  padding: 7px 0; border-bottom: 1px solid var(--rule);
+  line-height: 1.6;
+}
+.mod-result-item:last-child { border-bottom: none; }
+
+/* ccr box */
+.ccr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ccr-panel {
+  background: var(--surface); border-radius: 8px; padding: 10px;
+}
+.ccr-panel-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ink); margin-bottom: 6px; }
+.ccr-item { font-size: 11.5px; color: var(--ink-mid); padding: 2px 0; line-height: 1.5; }
+.ccr-note { font-size: 10.5px; color: var(--ink-faint); margin-top: 8px; font-style: italic; line-height: 1.5; }
+
+/* legend */
+.legend-wrap { background: var(--white); border: 1px solid var(--rule); border-radius: var(--r12); padding: .875rem 1rem; margin-bottom: 1rem; box-shadow: var(--shadow); }
+.legend-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.legend-item {
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 9px; border-radius: 6px;
+  font-size: 11px; font-weight: 500;
+  border: 1px solid transparent;
+  cursor: default;
+}
+.legend-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+/* dmmr banner */
+.dmmr-bar {
+  background: #EBF0FA; border: 1px solid #C5D3EE;
+  border-radius: var(--r12); padding: .875rem 1rem;
+  display: flex; gap: 10px; align-items: flex-start;
+  margin-bottom: 1rem;
+}
+.dmmr-ico { font-size: 16px; flex-shrink: 0; }
+.dmmr-txt { font-size: 11.5px; color: #0D4C8A; line-height: 1.65; }
+.dmmr-txt strong { font-weight: 600; display: block; margin-bottom: 2px; font-size: 12px; }
+
+/* reset */
+.reset-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; padding: 6px 12px;
+  border-radius: var(--r8); border: 1px solid var(--rule);
+  background: var(--white); color: var(--ink-light);
+  cursor: pointer; font-family: 'Noto Sans KR', sans-serif; font-weight: 500;
+  margin-bottom: 1rem; transition: all var(--t);
+}
+.reset-btn:hover { background: var(--surface); color: var(--ink-mid); border-color: var(--ink-faint); }
+
+/* three-level gauge panel */
+.gauge-wrap {
+  background: var(--white); border: 1px solid var(--rule);
+  border-radius: var(--r12); padding: .875rem 1rem;
+  margin-bottom: 1rem; box-shadow: var(--shadow);
+}
+.gauge-title { font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-light); margin-bottom: 12px; }
+.gauge-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.gauge-ax { font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 500; min-width: 32px; }
+.gauge-ax.dm { color: var(--dm-accent); }
+.gauge-ax.lr { color: var(--lr-accent); }
+.gauge-segs { display: flex; gap: 3px; flex: 1; }
+.gseg { flex:1; height:5px; border-radius: 3px; background: var(--rule); transition: background .3s; }
+.gseg.low  { background: #2ECC71; }
+.gseg.int  { background: #E8A020; }
+.gseg.high { background: #E74C3C; }
+.gauge-lbl { font-size: 11px; font-family: 'IBM Plex Mono', monospace; font-weight: 500; min-width: 88px; }
+
+/* compress table */
+.compress-table-wrap { padding: .875rem 1rem 1rem; }
+
+/* tabs for right column sections */
+.tabs { display: flex; gap: 0; border-bottom: 2px solid var(--rule); margin-bottom: 1rem; }
+.tab-btn {
+  font-size: 12px; font-weight: 500; padding: 8px 14px;
+  border: none; background: none; cursor: pointer;
+  color: var(--ink-light); border-bottom: 2px solid transparent;
+  margin-bottom: -2px; transition: color var(--t), border-color var(--t);
+  font-family: 'Noto Sans KR', sans-serif;
+}
+.tab-btn.active { color: var(--ink); border-bottom-color: var(--ink); }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ===== FOOTER ===== */
+footer {
+  background: var(--ink); color: rgba(255,255,255,.4);
+  padding: 2rem 1.5rem; text-align: center; margin-top: 3rem;
+}
+footer .ft { font-size: 12px; color: rgba(255,255,255,.6); margin-bottom: 4px; }
+footer .fs { font-size: 11px; line-height: 1.7; }
+footer .refs { max-width: 720px; margin: 1rem auto 0; text-align: left; font-size: 11px; line-height: 1.9; }
+footer .refs strong { color: rgba(255,255,255,.5); display: block; margin-bottom: 4px; }
+
+/* animations */
+@keyframes fadeUp { from { opacity:0; transform: translateY(10px); } to { opacity:1; transform: translateY(0); } }
+
+/* scrollbar */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: var(--rule); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<nav class="topbar">
+  <div class="topbar-l">
+    <span class="topbar-brand">LARC Simulator</span>
+    <div class="topbar-sep"></div>
+    <span class="topbar-sub">순천향대학교 부천병원 MDT</span>
+  </div>
+  <span class="topbar-badge">Modified Delphi · Ver 3.2</span>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-eyebrow">Locally Advanced Rectal Cancer — Clinical Decision Support Tool</div>
+    <h1 class="hero-title">LARC 임상 패턴 시뮬레이터<br><em>DM / LR 이중 축 위험도 분류 · P1–P6</em></h1>
+    <p class="hero-desc">원격전이(DM) 위험과 국소재발(LR) 위험을 각각 독립 축으로 평가하여 최적 치료 패턴과 Patient-centered Modifier를 실시간으로 도출합니다.</p>
+    <div class="hero-pills">
+      <span class="hero-pill">3×3 위험도 매트릭스</span>
+      <span class="hero-pill">6개 임상 Phenotype</span>
+      <span class="hero-pill">TNT · W&amp;W · de-escalation</span>
+      <span class="hero-pill">dMMR / MSI-H</span>
+      <span class="hero-pill">ESMO Guideline 2025</span>
+    </div>
+  </div>
+</div>
+
+<!-- NOTICE -->
+<div class="notice-bar">
+  <span>⚠</span>
+  <span>본 도구는 임상 의사결정 <strong>지원</strong> 도구입니다. 개별 환자의 최종 치료 결정은 반드시 MDT 논의를 통해 이루어져야 합니다.</span>
+</div>
+
+<div class="page">
+
+  <!-- dMMR BANNER -->
+  <div class="dmmr-bar">
+    <div class="dmmr-ico">🧬</div>
+    <div class="dmmr-txt">
+      <strong>dMMR / MSI-H 직장암 — 별도 치료 트랙 적용</strong>
+      LARC 진단 시 MMR/MSI 검사를 반드시 시행하세요. dMMR/MSI-H 확인 시 PD-1 inhibitor 기반 비수술 전략을 MDT에서 우선 검토합니다. 아래 P1–P6 알고리즘과 별도의 독립 트랙으로 취급하며, 약제 접근성·급여 조건·환자 선호를 함께 고려합니다. (Cercek et al., NEJM 2025 · ESMO Guideline 2025)
+    </div>
+  </div>
+
+  <button class="reset-btn" onclick="resetAll()">↺ 초기화</button>
+
+  <div class="app-grid">
+
+    <!-- ==================== LEFT COLUMN ==================== -->
+    <div>
+
+      <!-- DM CARD -->
+      <div class="card">
+        <div class="card-hd">
+          <div class="card-ico ico-dm">📡</div>
+          <div class="card-hd-text">
+            <div class="ct">DM 위험 인자 — 원격전이 (Distant Metastasis)</div>
+            <div class="cs">전신 재발 가능성을 높이는 임상·영상 인자</div>
+          </div>
+        </div>
+        <div class="card-bd">
+          <span class="axis-tag ax-dm">DM-risk axis</span>
+          <div class="fi-group-label">MRI 기반 전신 위험 지표</div>
+
+          <label class="fi" id="fi-dm0">
+            <input type="checkbox" class="dm-cb" data-i="0">
+            <div>
+              <div class="fi-name">mrEMVI 양성 (extramural vascular invasion)</div>
+              <div class="fi-desc">혈관 외 침범 — 원격전이 위험을 강하게 시사하는 독립인자</div>
+            </div>
+          </label>
+          <label class="fi" id="fi-dm1">
+            <input type="checkbox" class="dm-cb" data-i="1">
+            <div>
+              <div class="fi-name">Bulky nodal disease / N2 / Tumor deposits</div>
+              <div class="fi-desc">다발성·대형 림프절 전이 또는 tumor deposits — 전신 미세전이 가능성 시사</div>
+            </div>
+          </label>
+          <label class="fi" id="fi-dm2">
+            <input type="checkbox" class="dm-cb" data-i="2">
+            <div>
+              <div class="fi-name">T4b 또는 복합 불량인자</div>
+              <div class="fi-desc">인접 장기·구조물 침윤 또는 systemic failure를 강하게 시사하는 복합 불량인자</div>
+            </div>
+          </label>
+
+          <div class="meter">
+            <div class="meter-row">
+              <div class="meter-bars">
+                <div class="mbar" id="dm-b1"></div>
+                <div class="mbar" id="dm-b2"></div>
+                <div class="mbar" id="dm-b3"></div>
+              </div>
+              <span class="meter-lbl ml-none" id="dm-lbl">선택 없음</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LR CARD -->
+      <div class="card">
+        <div class="card-hd">
+          <div class="card-ico ico-lr">🎯</div>
+          <div class="card-hd-text">
+            <div class="ct">LR 위험 인자 — 국소재발 (Local Recurrence)</div>
+            <div class="cs">골반 내 국소 제어에 직접 영향하는 해부·영상 인자</div>
+          </div>
+        </div>
+        <div class="card-bd">
+          <span class="axis-tag ax-lr">LR-risk axis</span>
+          <div class="fi-group-label">해부학적·영상학적 국소 위험 지표</div>
+
+          <label class="fi" id="fi-lr0">
+            <input type="checkbox" class="lr-cb lr" data-i="0">
+            <div>
+              <div class="fi-name">Threatened / Involved CRM (≤1 mm)</div>
+              <div class="fi-desc">원형절제연 위협 또는 침범 — 국소재발의 가장 강력한 독립 예측인자</div>
+            </div>
+          </label>
+          <label class="fi" id="fi-lr1">
+            <input type="checkbox" class="lr-cb lr" data-i="1">
+            <div>
+              <div class="fi-name">Very low rectal tumor (항문연 ≤5 cm)</div>
+              <div class="fi-desc">괄약근 보존 수술 계획 복잡성 증가 — 치료 전략에 직접 영향</div>
+            </div>
+          </label>
+          <label class="fi" id="fi-lr2">
+            <input type="checkbox" class="lr-cb lr" data-i="2">
+            <div>
+              <div class="fi-name">Sphincter- or levator-threatening anatomy</div>
+              <div class="fi-desc">내·외 괄약근 또는 항문거근 침범 위협 — 수술 범위 및 방사선 계획에 직접 영향</div>
+            </div>
+          </label>
+          <label class="fi" id="fi-lr3">
+            <input type="checkbox" class="lr-cb lr" data-i="3">
+            <div>
+              <div class="fi-name">Clinically significant LPLN (측방 골반 림프절)</div>
+              <div class="fi-desc">LLND 또는 방사선 범위 확대 고려 필요 — 국소 치료 전략을 변경하는 인자</div>
+            </div>
+          </label>
+
+          <div class="meter">
+            <div class="meter-row">
+              <div class="meter-bars">
+                <div class="mbar" id="lr-b1"></div>
+                <div class="mbar" id="lr-b2"></div>
+                <div class="mbar" id="lr-b3"></div>
+              </div>
+              <span class="meter-lbl ml-none" id="lr-lbl">선택 없음</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODIFIER CARD -->
+      <div class="card">
+        <div class="card-hd">
+          <div class="card-ico ico-mod">⚙️</div>
+          <div class="card-hd-text">
+            <div class="ct">Patient-centered Modifier</div>
+            <div class="cs">치료 방향·강도를 조정하는 환자 중심 요인</div>
+          </div>
+        </div>
+        <div class="card-bd">
+          <div class="mod-section">Modifier A — 장기 보존 우선</div>
+          <label class="mi" id="mi-organ">
+            <input type="checkbox" id="mod-organ" class="dm-cb">
+            <span class="mi-code">A</span>
+            <span class="mi-text">장기 보존 강한 선호 — W&amp;W 전략 적용 검토 희망</span>
+          </label>
+
+          <div class="mod-section">Modifier B — 치료 강도 조정</div>
+          <label class="mi" id="mi-age">
+            <input type="checkbox" id="mod-age">
+            <span class="mi-code">B1</span>
+            <span class="mi-text">Older but fit — 연령 단독으로 치료 감량 불가, 표준 치료 적합성 유지</span>
+          </label>
+          <label class="mi" id="mi-frail">
+            <input type="checkbox" id="mod-frail">
+            <span class="mi-code">B2</span>
+            <span class="mi-text">Frailty-positive — G8 / CGA 취약성 확인, 치료 강도 개별화 필요</span>
+          </label>
+          <label class="mi" id="mi-ps">
+            <input type="checkbox" id="mod-ps">
+            <span class="mi-code">B3</span>
+            <span class="mi-text">Poor PS — 비가역적 기능 저하, 치료 목표 재설정 고려</span>
+          </label>
+
+          <div class="mod-section">Modifier C — RT 비표준 경로</div>
+          <label class="mi" id="mi-rt1">
+            <input type="checkbox" id="mod-rt1">
+            <span class="mi-code">C1</span>
+            <span class="mi-text">방사선치료 의학적 금기</span>
+          </label>
+          <label class="mi" id="mi-rt2">
+            <input type="checkbox" id="mod-rt2">
+            <span class="mi-code">C2</span>
+            <span class="mi-text">충분한 설명 후 환자의 강한 거부 (충분한 설명 후 지속)</span>
+          </label>
+          <label class="mi" id="mi-rt3">
+            <input type="checkbox" id="mod-rt3">
+            <span class="mi-code">C3</span>
+            <span class="mi-text">중대한 물류 · 접근성 제한</span>
+          </label>
+        </div>
+      </div>
+
+    </div><!-- /left -->
+
+    <!-- ==================== RIGHT COLUMN ==================== -->
+    <div>
+
+      <!-- STATS -->
+      <div class="stats-row">
+        <div class="stat">
+          <span class="stat-val sv-dm" id="dm-cnt">0</span>
+          <span class="stat-key">DM 인자 선택</span>
+        </div>
+        <div class="stat">
+          <span class="stat-val sv-lr" id="lr-cnt">0</span>
+          <span class="stat-key">LR 인자 선택</span>
+        </div>
+        <div class="stat">
+          <span class="stat-val sv-p" id="p-disp" style="font-size:20px;line-height:1.2;margin-top:3px">—</span>
+          <span class="stat-key">임상 패턴</span>
+        </div>
+      </div>
+
+      <!-- GAUGE -->
+      <div class="gauge-wrap">
+        <div class="gauge-title">축별 위험 수준</div>
+        <div class="gauge-row">
+          <span class="gauge-ax dm">DM</span>
+          <div class="gauge-segs">
+            <div class="gseg" id="g-dm1"></div>
+            <div class="gseg" id="g-dm2"></div>
+            <div class="gseg" id="g-dm3"></div>
+          </div>
+          <span class="gauge-lbl ml-none" id="g-dm-lbl">Low</span>
+        </div>
+        <div class="gauge-row" style="margin-bottom:0">
+          <span class="gauge-ax lr">LR</span>
+          <div class="gauge-segs">
+            <div class="gseg" id="g-lr1"></div>
+            <div class="gseg" id="g-lr2"></div>
+            <div class="gseg" id="g-lr3"></div>
+          </div>
+          <span class="gauge-lbl ml-none" id="g-lr-lbl">Low</span>
+        </div>
+      </div>
+
+      <!-- TABS -->
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('tab-pattern',this)">치료 패턴</button>
+        <button class="tab-btn" onclick="switchTab('tab-matrix',this)">3×3 매트릭스</button>
+        <button class="tab-btn" onclick="switchTab('tab-compress',this)">Phenotype 압축</button>
+      </div>
+
+      <!-- TAB: PATTERN -->
+      <div class="tab-panel active" id="tab-pattern">
+        <!-- LEGEND -->
+        <div class="legend-wrap" style="margin-bottom:1rem">
+          <div class="sec-title">패턴 범례</div>
+          <div class="legend-grid">
+            <div class="legend-item" style="background:var(--p1-bg);border-color:var(--p1-bd);color:var(--p1-h)"><span class="legend-dot" style="background:var(--p1-h)"></span>P1 DM↑↑ + LR↑↑</div>
+            <div class="legend-item" style="background:var(--p2-bg);border-color:var(--p2-bd);color:var(--p2-h)"><span class="legend-dot" style="background:var(--p2-h)"></span>P2 DM↑↑ + LR↑</div>
+            <div class="legend-item" style="background:var(--p3-bg);border-color:var(--p3-bd);color:var(--p3-h)"><span class="legend-dot" style="background:var(--p3-h)"></span>P3 DM↑↑ + LR↓</div>
+            <div class="legend-item" style="background:var(--p4-bg);border-color:var(--p4-bd);color:var(--p4-h)"><span class="legend-dot" style="background:var(--p4-h)"></span>P4 LR↑↑ 지배</div>
+            <div class="legend-item" style="background:var(--p5-bg);border-color:var(--p5-bd);color:var(--p5-h)"><span class="legend-dot" style="background:var(--p5-h)"></span>P5 표준 TNT</div>
+            <div class="legend-item" style="background:var(--p6-bg);border-color:var(--p6-bd);color:var(--p6-h)"><span class="legend-dot" style="background:var(--p6-h)"></span>P6 저위험</div>
+          </div>
+        </div>
+
+        <!-- RESULT CARD -->
+        <div class="result-card" id="result-card">
+          <div class="rc-top">
+            <div>
+              <div class="rc-title" id="rc-title">위험 인자를 선택하면 임상 패턴이 결정됩니다</div>
+              <div class="rc-sub" id="rc-sub">DM 인자와 LR 인자를 왼쪽 패널에서 체크하세요</div>
+            </div>
+            <span class="rc-pill" id="rc-pill" style="display:none"></span>
+          </div>
+          <div class="rc-rule"></div>
+          <div class="rc-tx" id="rc-tx"></div>
+          <div class="rc-evidence" id="rc-ev" style="display:none"></div>
+          <div class="rc-ref" id="rc-ref"></div>
+        </div>
+
+        <!-- MODIFIER RESULT -->
+        <div class="mod-result" id="mod-result">
+          <div class="mod-result-hd">⚙ Modifier 적용 — 치료 조정 권고</div>
+          <div class="mod-result-bd" id="mod-result-bd"></div>
+        </div>
+
+        <!-- cCR / W&W box -->
+        <div class="card" id="ccr-box" style="display:none">
+          <div class="card-hd">
+            <div class="card-ico" style="background:#EDF5EE;color:#1A6E3C">✓</div>
+            <div class="card-hd-text">
+              <div class="ct">cCR 판정 기준 및 W&amp;W 추적 원칙</div>
+              <div class="cs">Modifier A 적용 시 — organ preservation pathway</div>
+            </div>
+          </div>
+          <div class="card-bd">
+            <div class="ccr-grid">
+              <div class="ccr-panel">
+                <div class="ccr-panel-title">cCR 판정 기준</div>
+                <div class="ccr-item">📋 DRE — 촉지 가능한 종양 없음</div>
+                <div class="ccr-item">🔬 내시경 — 백색반흔, 점막 재생</div>
+                <div class="ccr-item">🧲 MRI — mrTRG 1–2, 잔류 신호 없음</div>
+                <div class="ccr-item">📊 CEA — 보조 지표 (단독 기준 불가)</div>
+              </div>
+              <div class="ccr-panel">
+                <div class="ccr-panel-title">W&amp;W 추적 강도</div>
+                <div class="ccr-item">🔴 0–12개월: 1–2개월마다</div>
+                <div class="ccr-item">🟡 13–24개월: 2–3개월마다</div>
+                <div class="ccr-item">🟢 25–36개월: 3–6개월마다</div>
+                <div class="ccr-item">⚠ Regrowth → Salvage surgery 원칙</div>
+              </div>
+            </div>
+            <div class="ccr-note">OPRA 장기결과: regrowth의 94%는 2년 내, 99%는 3년 내 발생 (Verheij et al., JCO 2024). 초기 2년 집중 추적 필수.</div>
+          </div>
+        </div>
+      </div><!-- /tab-pattern -->
+
+      <!-- TAB: MATRIX -->
+      <div class="tab-panel" id="tab-matrix">
+        <div class="card">
+          <div class="mx-wrap">
+            <div class="mx-label">DM × LR 3×3 이론적 매트릭스 → 6개 Phenotype</div>
+            <div class="matrix">
+              <div class="mx-corner" style="font-size:9px;color:var(--ink-faint);display:flex;align-items:flex-end;justify-content:flex-end;padding:0 4px 4px 0;line-height:1.3">DM↓<br>LR→</div>
+              <div class="mx-chdr">LR<br>High</div>
+              <div class="mx-chdr">LR<br>Int.</div>
+              <div class="mx-chdr">LR<br>Low</div>
+
+              <div class="mx-rhdr">DM<br>High</div>
+              <div class="mxc mp1" id="mx-HH"><span class="mc">P1</span><span class="ms">TNT 강화</span></div>
+              <div class="mxc mp2" id="mx-HI"><span class="mc">P2</span><span class="ms">Systemic 우선</span></div>
+              <div class="mxc mp3" id="mx-HL"><span class="mc">P3</span><span class="ms">RT de-esc.</span></div>
+
+              <div class="mx-rhdr">DM<br>Int.</div>
+              <div class="mxc mp4" id="mx-IH"><span class="mc">P4</span><span class="ms">LR 지배</span></div>
+              <div class="mxc mp5" id="mx-II"><span class="mc">P5</span><span class="ms">표준 TNT</span></div>
+              <div class="mxc mp5" id="mx-IL"><span class="mc">P5*</span><span class="ms">선택적</span></div>
+
+              <div class="mx-rhdr">DM<br>Low</div>
+              <div class="mxc mp4" id="mx-LH"><span class="mc">P4*</span><span class="ms">국소 우선</span></div>
+              <div class="mxc mp6" id="mx-LI"><span class="mc">P6*</span><span class="ms">선택적</span></div>
+              <div class="mxc mp6" id="mx-LL"><span class="mc">P6</span><span class="ms">Upfront TME</span></div>
+            </div>
+            <div class="mx-hint">
+              위험 기준 — High: 2개 이상 / Intermediate: 1개 / Low: 0개<br>
+              (DM 3인자, LR 4인자 기준 | 파란 테두리 = 현재 선택된 패턴)
+            </div>
+          </div>
+        </div>
+
+        <!-- Risk level def table -->
+        <div class="card">
+          <div class="card-hd">
+            <div class="card-hd-text">
+              <div class="ct">Operational Risk Level 정의 (프로토콜 초안)</div>
+              <div class="cs">섹션 9.1.2 — Delphi 합의를 위한 기준이며 라운드 진행 중 수정될 수 있음</div>
+            </div>
+          </div>
+          <div style="overflow-x:auto">
+            <table style="width:100%;border-collapse:collapse;font-size:11.5px">
+              <thead>
+                <tr style="background:var(--surface)">
+                  <th style="padding:8px 10px;border:1px solid var(--rule);font-weight:600;text-align:left;color:var(--ink-light);font-size:10px;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap">축</th>
+                  <th style="padding:8px 10px;border:1px solid var(--rule);font-weight:600;text-align:left;color:var(--lr-accent);font-size:10px;letter-spacing:.05em;text-transform:uppercase">High</th>
+                  <th style="padding:8px 10px;border:1px solid var(--rule);font-weight:600;text-align:left;color:var(--ink-light);font-size:10px;letter-spacing:.05em;text-transform:uppercase">Intermediate</th>
+                  <th style="padding:8px 10px;border:1px solid var(--rule);font-weight:600;text-align:left;color:var(--dm-accent);font-size:10px;letter-spacing:.05em;text-transform:uppercase">Low</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="padding:9px 10px;border:1px solid var(--rule);font-weight:600;color:var(--dm-accent);white-space:nowrap;background:var(--dm-soft);font-size:11px">DM-risk</td>
+                  <td style="padding:9px 10px;border:1px solid var(--rule);color:var(--ink-mid);line-height:1.6">mrEMVI(+), bulky/N2 disease, tumor deposits, T4b, 또는 systemic failure를 강하게 시사하는 복합 불량인자</td>
+                  <td style="padding:9px 10px;border:1px solid var(--rule);color:var(--ink-mid);line-height:1.6">N1 disease, T3c/d, 제한적 nodal burden, 또는 DM-high에 해당하지 않지만 전신 재발 가능성을 높이는 중간 수준 인자</td>
+                  <td style="padding:9px 10px;border:1px solid var(--rule);color:var(--ink-mid);line-height:1.6">EMVI(-), node-negative 또는 매우 제한된 nodal burden, T3a/b 수준의 비교적 유리한 전신 위험도</td>
+                </tr>
+                <tr>
+                  <td style="padding:9px 10px;border:1px solid var(--rule);font-weight:600;color:var(--lr-accent);white-space:nowrap;background:var(--lr-soft);font-size:11px">LR-risk</td>
+                  <td style="padding:9px 10px;border:1px solid var(--rule);color:var(--ink-mid);line-height:1.6">threatened/involved CRM/MRF, very low rectal tumor, sphincter- or levator-threatening anatomy, clinically significant LPLN</td>
+                  <td style="padding:9px 10px;border:1px solid var(--rule);color:var(--ink-mid);line-height:1.6">clear but narrow CRM, low rectal location without definite sphincter threat, equivocal LPLN, 또는 국소 해부학적으로 불리하지만 LR-high에는 해당하지 않는 경우</td>
+                  <td style="padding:9px 10px;border:1px solid var(--rule);color:var(--ink-mid);line-height:1.6">충분히 clear한 CRM, clinically significant LPLN 부재, threatened sphincter/levator 부재, 비교적 유리한 골반 내 해부학</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div style="padding:.6rem 1rem;font-size:10.5px;color:var(--ink-faint);line-height:1.6">
+            주석 1. LPLN은 우선적으로 LR-risk 인자로 분류하나, 일부 상황에서 DM-risk와의 연관성은 탐색적 논점으로 다룬다.<br>
+            주석 2. Intermediate risk는 high-risk 기준에 미달하지만 low-risk로 보기 어려운 독립된 임상적 위험 수준이다.
+          </div>
+        </div>
+      </div><!-- /tab-matrix -->
+
+      <!-- TAB: COMPRESS -->
+      <div class="tab-panel" id="tab-compress">
+        <div class="card">
+          <div class="compress-table-wrap">
+            <div class="mx-label">3×3 이론적 셀 → 6개 임상 Phenotype 압축 논리 (섹션 9.1.4)</div>
+            <div style="overflow-x:auto">
+              <table style="width:100%;border-collapse:collapse;font-size:11.5px">
+                <thead>
+                  <tr style="background:var(--surface)">
+                    <th style="padding:8px 10px;border:1px solid var(--rule);font-weight:600;text-align:left;color:var(--ink-light);font-size:10px;text-transform:uppercase;letter-spacing:.05em">이론적 셀</th>
+                    <th style="padding:8px 10px;border:1px solid var(--rule);font-weight:600;text-align:center;color:var(--ink-light);font-size:10px;text-transform:uppercase;letter-spacing:.05em">최종 Phenotype</th>
+                    <th style="padding:8px 10px;border:1px solid var(--rule);font-weight:600;text-align:left;color:var(--ink-light);font-size:10px;text-transform:uppercase;letter-spacing:.05em">압축 이유</th>
+                  </tr>
+                </thead>
+                <tbody id="compress-tbody">
+                </tbody>
+              </table>
+            </div>
+            <div style="margin-top:.75rem;font-size:10.5px;color:var(--ink-faint);line-height:1.6">
+              본 압축의 핵심은 치료전략이 실질적으로 수렴하는 셀을 하나의 actionable phenotype으로 통합하는 데 있다. 이론적 조합의 exhaustive taxonomy가 아닌, 실제 MDT 의사결정 단위를 도출하는 것이 목적이다.
+            </div>
+          </div>
+        </div>
+      </div><!-- /tab-compress -->
+
+    </div><!-- /right -->
+  </div><!-- /app-grid -->
+</div><!-- /page -->
+
+<!-- FOOTER -->
+<footer>
+  <div class="ft">LARC MDT 컨센서스 알고리즘 시뮬레이터 — 순천향대학교 부천병원</div>
+  <div class="fs">
+    본 도구는 Modified Delphi 연구 프로토콜(Ver 3.2)에 근거한 임상 의사결정 지원 도구입니다.<br>
+    개별 환자에 대한 최종 치료 결정은 반드시 다학제 팀(MDT) 논의를 통해 이루어져야 합니다.
+  </div>
+  <div class="refs">
+    <strong>근거 문헌</strong>
+    1. Conroy T et al. UNICANCER-PRODIGE 23 long-term results. Ann Oncol 2024. PMID:38986769<br>
+    2. Bahadoer RR et al. RAPIDO trial. Lancet Oncol 2021. PMID:33301740<br>
+    3. Schrag D et al. PROSPECT trial. N Engl J Med 2023. PMID:37272534<br>
+    4. Verheij FS et al. OPRA Trial long-term results. J Clin Oncol 2024. PMID:37883738<br>
+    5. Diefenhardt M et al. CAO/ARO/AIO-12 5-year results. ESMO Open 2025. PMID:40056849<br>
+    6. Cercek A et al. Nonoperative management of dMMR tumors. N Engl J Med 2025. PMID:40293177<br>
+    7. Hofheinz RD et al. ESMO Clinical Practice Guideline 2025. Ann Oncol 2025;36(9):1007–1024. PMID:40412553<br>
+    8. Scott AJ et al. ASCO Guideline for LARC. J Clin Oncol 2024;42:3355–3375.<br>
+    9. NCCN Rectal Cancer Guidelines Version 3.2025.
+  </div>
+</footer>
+
+<script>
+/* ===================================================
+   DATA
+=================================================== */
+const PATTERNS = {
+  HH:{ id:'P1', cls:'rp1', pill:'pp1',
+    title:'P1 — DM High + LR High',
+    sub:'전신 및 국소 이중 고위험 복합 패턴 (Composite Highest-Risk)',
+    tx:'Systemic therapy 강화와 표준 CRT를 포함한 TNT를 권고합니다. mFOLFIRINOX 기반 유도화학요법(INCT) 또는 SCRT + 유도화학요법 후 표준 long-course CRT 접근. Lateral nodal issue, CRM threat, very low tumor anatomy를 함께 반영한 세밀한 MDT 논의가 선행되어야 하며, 수술 전 종양 반응 평가가 필수적입니다.',
+    ev:'PRODIGE 23: mFOLFIRINOX TNT가 5년 DFS에서 유의한 이점 확인. RAPIDO: SCRT 기반 TNT의 전신 조절 가능성 제시. 두 전략의 head-to-head 비교 데이터는 부재하므로 MDT 내 레짐 선택이 필요합니다.',
+    ref:'📚 PRODIGE 23 (Ann Oncol 2024) · RAPIDO (Lancet Oncol 2021) · ESMO Guideline 2025' },
+
+  HI:{ id:'P2', cls:'rp2', pill:'pp2',
+    title:'P2 — DM High + LR Intermediate',
+    sub:'전신재발 고위험 지배적, 국소위험 중등도 동반 (Systemic-Predominant Pattern)',
+    tx:'Systemic therapy 우선 TNT 전략을 적용합니다. 유도화학요법으로 전신 미세전이를 먼저 조절한 뒤 표준 long-course CRT로 국소 제어. LR 위험이 중등도이므로 CRT 생략은 권장하지 않습니다. 전신치료 우선 접근의 순서 설계는 MDT에서 개별적으로 결정합니다.',
+    ev:'전신 치료 우선 접근이 DM 고위험군에서 원격전이 억제에 기여할 수 있으나, 국소 제어를 위한 CRT를 유지하는 전략이 표준입니다.',
+    ref:'📚 PRODIGE 23 · RAPIDO · ESMO Guideline 2025' },
+
+  HL:{ id:'P3', cls:'rp3', pill:'pp3',
+    title:'P3 — DM High + LR Low',
+    sub:'전신재발 고위험, 국소위험 낮음 (DM-Dominant Pattern)',
+    tx:'Systemic-first 접근을 우선하며, RT de-escalation 가능성을 MDT에서 검토합니다. FOLFOX/CAPOX 기반 systemic-first 접근, selective CRT, 또는 선택적 SCRT와 같은 전략을 탐색합니다. 전신치료 후 국소위험 재평가 기반으로 RT 적용 여부를 결정하는 개별화 전략. P3는 특정 단일 레짐으로 고정하지 않습니다.',
+    ev:'PROSPECT: 선택된 저국소위험군에서 FOLFOX 기반 + 선택적 CRT 가능성 평가. "systemic-first + selective RT de-escalation" 개념의 타당성은 MDT에서 논의해야 합니다.',
+    ref:'📚 PROSPECT (N Engl J Med 2023) · ESMO Guideline 2025 · ASCO 2024' },
+
+  IH:{ id:'P4', cls:'rp4', pill:'pp4',
+    title:'P4 — DM Intermediate + LR High',
+    sub:'국소재발 고위험 지배적, 전신위험 중등도 (LR-Dominant Pattern)',
+    tx:'CRT 중심 국소 제어 우선 전략을 적용합니다. 표준 long-course CRT 또는 SCRT 후 consolidation 화학요법. 수술 계획 시 CRM 관리, LPLN 양성의 경우 LLND 또는 방사선 범위 확대 고려. DM 위험도 무시하지 않으며, 시스템 치료 병합을 MDT에서 결정합니다.',
+    ev:'LR 고위험 인자(CRM, 저위 직장, LPLN 등)가 있을 때 국소치료 강도 유지가 핵심. CAO/ARO/AIO-12 5년 결과: CRT 후 consolidation 접근이 organ preservation에 유리.',
+    ref:'📚 CAO/ARO/AIO-12 5yr (ESMO Open 2025) · ESMO Guideline 2025' },
+
+  II:{ id:'P5', cls:'rp5', pill:'pp5',
+    title:'P5 — DM Intermediate + LR Intermediate',
+    sub:'전신·국소 중등도 위험 표준 패턴 (Balanced/Intermediate Pattern)',
+    tx:'표준 TNT 전략을 적용합니다. Long-course CRT 기반 표준 TNT를 원칙으로 하며, 환자·종양 인자에 따라 SCRT + consolidation chemotherapy 전략도 고려. 추가 전신치료 강화의 이득은 개별 위험도와 장기 보존 선호도에 따라 달라집니다.',
+    ev:'중등도 위험 양축에서 표준적 TNT가 기본 접근입니다. Organ preservation 가능성을 반응 평가 후 논의할 수 있습니다.',
+    ref:'📚 RAPIDO · CAO/ARO/AIO-12 · ESMO Guideline 2025' },
+
+  IL:{ id:'P5*', cls:'rp5', pill:'pp5',
+    title:'P5* — DM Intermediate + LR Low',
+    sub:'전신 중등도, 국소 낮음 — 선택적 전략',
+    tx:'선택적 전략을 탐색합니다. 표준 TNT 또는 de-escalation 검토. 전신 위험 관리를 중심으로 접근하되, 국소 치료 강도는 개별 종양 인자와 MDT 논의를 바탕으로 조율합니다. LR 재평가 후 RT 생략 여부를 결정합니다.',
+    ev:'LR 위험이 낮으므로 RT 강도를 줄이는 방향을 탐색할 수 있으나, 전신 인자 관리가 우선입니다.',
+    ref:'📚 ESMO Guideline 2025 · ASCO 2024' },
+
+  LH:{ id:'P4*', cls:'rp4', pill:'pp4',
+    title:'P4* — DM Low + LR High',
+    sub:'국소재발 고위험 지배적, 전신 저위험 (LR-Dominant Pattern)',
+    tx:'국소 제어 우선 전략을 적용합니다. CRT 중심 접근, CRM/LPLN/저위 직장 등 LR 고위험 인자에 대한 수술 계획 최적화가 핵심입니다. 수술 범위(LLND 포함 여부)와 방사선 계획 최적화를 MDT에서 명확히 결정해야 합니다.',
+    ev:'DM Int.+LR High와 치료전략이 LR-dominant local control pathway로 수렴하므로 P4로 통합됩니다. 수술팀 경험과 방사선 계획이 결과를 좌우합니다.',
+    ref:'📚 ESMO Guideline 2025 · CAO/ARO/AIO-12' },
+
+  LI:{ id:'P6*', cls:'rp6', pill:'pp6',
+    title:'P6* — DM Low + LR Intermediate',
+    sub:'전신·국소 모두 낮은 경계 패턴',
+    tx:'선택적 neoadjuvant 접근 또는 upfront TME를 고려합니다. PROSPECT 기준에 부합하는 T3 중등도 위험군에서 FOLFOX 우선 후 선택적 CRT 전략 논의 가능. 불필요한 치료 강도 증가를 피하는 것이 원칙입니다.',
+    ev:'PROSPECT 편입 기준(cT2N+, cT3N any, 저위 직장 제외)을 확인하여 적용 여부를 검토하세요. 저위험 양축에서는 치료 과부하를 피하는 것이 원칙입니다.',
+    ref:'📚 PROSPECT (N Engl J Med 2023) · ESMO Guideline 2025' },
+
+  LL:{ id:'P6', cls:'rp6', pill:'pp6',
+    title:'P6 — DM Low + LR Low',
+    sub:'저위험 직장암 — 수술 우선 고려 (Overall Low-Risk Pattern)',
+    tx:'Upfront TME 또는 제한적 neoadjuvant 접근을 우선 검토합니다. 고위험 인자가 없는 경우 수술 단독 또는 단기방사선(SCRT) 선행 후 수술. 불필요한 전신치료 강화는 피합니다. 경험 많은 수술팀에서 표준 TME 단독으로도 우수한 결과를 기대할 수 있습니다.',
+    ev:'저위험군에서 치료 과부하를 피하는 것이 원칙입니다. 표준 TME 단독 또는 제한적 neoadjuvant 후 수술이 기본 전략입니다.',
+    ref:'📚 ESMO Guideline 2025 · NCCN 2025' }
+};
+
+const COMPRESS = [
+  { cells:'DM High + LR High', ph:'P1', phCls:'pp1', bg:'var(--p1-bg)', reason:'전신·국소 모두 최고위험인 독립적 복합위험군' },
+  { cells:'DM High + LR Intermediate', ph:'P2', phCls:'pp2', bg:'var(--p2-bg)', reason:'Systemic intensification이 핵심이지만 의미 있는 pelvic risk가 동반됨' },
+  { cells:'DM High + LR Low', ph:'P3', phCls:'pp3', bg:'var(--p3-bg)', reason:'전형적인 DM-dominant phenotype — LR 낮아 systemic-first 탐색 가능' },
+  { cells:'DM Int. + LR High\nDM Low + LR High', ph:'P4', phCls:'pp4', bg:'var(--p4-bg)', reason:'LR-dominant local control strategy로 치료전략이 수렴 → 단일 phenotype 통합' },
+  { cells:'DM Int. + LR Int.\nDM Int. + LR Low\nDM Low + LR Int.', ph:'P5', phCls:'pp5', bg:'var(--p5-bg)', reason:'표준 TNT 또는 선택적 intensification 범주로 실질적 치료전략이 유사하게 수렴' },
+  { cells:'DM Low + LR Low', ph:'P6', phCls:'pp6', bg:'var(--p6-bg)', reason:'전반적으로 저위험군 — upfront surgery 검토라는 명확한 임상 의미로 독립 유지' }
+];
+
+/* ===================================================
+   INIT — compress table
+=================================================== */
+(function initCompress() {
+  const tbody = document.getElementById('compress-tbody');
+  COMPRESS.forEach((r, i) => {
+    const tr = document.createElement('tr');
+    const cellsHtml = r.cells.split('\n').map(c => `<span style="display:block">${c}</span>`).join('');
+    tr.innerHTML = `
+      <td style="padding:9px 10px;border:1px solid var(--rule);color:var(--ink-mid);line-height:1.7;background:${i%2===0?'var(--white)':'var(--surface)'}">${cellsHtml}</td>
+      <td style="padding:9px 10px;border:1px solid var(--rule);text-align:center;background:${r.bg}">
+        <span class="rc-pill ${r.phCls}" style="display:inline-block">${r.ph}</span>
+      </td>
+      <td style="padding:9px 10px;border:1px solid var(--rule);color:var(--ink-mid);line-height:1.6;background:${i%2===0?'var(--white)':'var(--surface)'}">${r.reason}</td>`;
+    tbody.appendChild(tr);
+  });
+})();
+
+/* ===================================================
+   LOGIC
+=================================================== */
+function getRisk(cnt) {
+  if (cnt === 0) return 'L';
+  if (cnt >= 2) return 'H';
+  return 'I';
+}
+
+function updateMeter(prefix, cnt) {
+  const lvl = getRisk(cnt);
+  const lblMap = { L:['ml-low','Low'], I:['ml-int','Intermediate'], H:['ml-high','High'] };
+  for (let i=1;i<=3;i++) {
+    const seg = document.getElementById(prefix+'-b'+i);
+    seg.className = 'mbar';
+    if (cnt===0) continue;
+    if (lvl==='L' && i===1) seg.classList.add('low');
+    if (lvl==='I' && i<=2) seg.classList.add('int');
+    if (lvl==='H') seg.classList.add('high');
+  }
+  const lbl = document.getElementById(prefix+'-lbl');
+  lbl.className = 'meter-lbl ' + (cnt===0 ? 'ml-none' : lblMap[lvl][0]);
+  lbl.textContent = cnt===0 ? '선택 없음' : lblMap[lvl][1];
+}
+
+function updateGauge(axis, cnt) {
+  const lvl = getRisk(cnt);
+  const lblMap = { L:['ml-low','Low'], I:['ml-int','Intermediate'], H:['ml-high','High'] };
+  for (let i=1;i<=3;i++) {
+    const seg = document.getElementById('g-'+axis+i);
+    seg.className = 'gseg';
+    if (cnt===0) continue;
+    if (lvl==='L' && i===1) seg.classList.add('low');
+    if (lvl==='I' && i<=2) seg.classList.add('int');
+    if (lvl==='H') seg.classList.add('high');
+  }
+  const lbl = document.getElementById('g-'+axis+'-lbl');
+  lbl.className = 'gauge-lbl ' + (cnt===0 ? 'ml-none' : lblMap[lvl][0]);
+  lbl.textContent = cnt===0 ? 'Low' : lblMap[lvl][1];
+}
+
+function clearMatrix() {
+  ['HH','HI','HL','IH','II','IL','LH','LI','LL'].forEach(k => {
+    document.getElementById('mx-'+k).classList.remove('active');
+  });
+}
+
+function update() {
+  const dmCbs = [...document.querySelectorAll('.dm-cb:not([id])')];
+  const lrCbs = [...document.querySelectorAll('.lr-cb')];
+
+  const dmCnt = dmCbs.filter(c=>c.checked).length;
+  const lrCnt = lrCbs.filter(c=>c.checked).length;
+
+  document.getElementById('dm-cnt').textContent = dmCnt;
+  document.getElementById('lr-cnt').textContent = lrCnt;
+
+  updateMeter('dm', dmCnt);
+  updateMeter('lr', lrCnt);
+  updateGauge('dm', dmCnt);
+  updateGauge('lr', lrCnt);
+
+  // factor highlight
+  dmCbs.forEach((cb,i) => {
+    const fi = document.getElementById('fi-dm'+i);
+    if (fi) fi.className = 'fi' + (cb.checked ? ' on-dm' : '');
+  });
+  lrCbs.forEach((cb,i) => {
+    const fi = document.getElementById('fi-lr'+i);
+    if (fi) fi.className = 'fi' + (cb.checked ? ' on-lr' : '');
+  });
+
+  const key = getRisk(dmCnt) + getRisk(lrCnt);
+  const pat = PATTERNS[key];
+
+  clearMatrix();
+  document.getElementById('p-disp').textContent = pat ? pat.id : '—';
+
+  if (pat) {
+    document.getElementById('mx-'+key).classList.add('active');
+    const card = document.getElementById('result-card');
+    card.className = 'result-card ' + pat.cls;
+    document.getElementById('rc-title').textContent = pat.title;
+    document.getElementById('rc-sub').textContent = pat.sub;
+    const pill = document.getElementById('rc-pill');
+    pill.textContent = pat.id;
+    pill.className = 'rc-pill ' + pat.pill;
+    pill.style.display = '';
+    document.getElementById('rc-tx').innerHTML = pat.tx;
+    const ev = document.getElementById('rc-ev');
+    ev.textContent = pat.ev;
+    ev.style.display = '';
+    document.getElementById('rc-ref').textContent = pat.ref;
+  } else {
+    const card = document.getElementById('result-card');
+    card.className = 'result-card';
+    document.getElementById('rc-title').textContent = '위험 인자를 선택하면 임상 패턴이 결정됩니다';
+    document.getElementById('rc-sub').textContent = 'DM 인자와 LR 인자를 왼쪽 패널에서 체크하세요';
+    document.getElementById('rc-tx').innerHTML = '';
+    document.getElementById('rc-ev').style.display = 'none';
+    document.getElementById('rc-ref').textContent = '';
+    document.getElementById('rc-pill').style.display = 'none';
+  }
+
+  updateModifiers(pat, getRisk(dmCnt), getRisk(lrCnt));
+}
+
+function updateModifiers(pat, dmL, lrL) {
+  const organ  = document.getElementById('mod-organ').checked;
+  const age    = document.getElementById('mod-age').checked;
+  const frail  = document.getElementById('mod-frail').checked;
+  const ps     = document.getElementById('mod-ps').checked;
+  const rt1    = document.getElementById('mod-rt1').checked;
+  const rt2    = document.getElementById('mod-rt2').checked;
+  const rt3    = document.getElementById('mod-rt3').checked;
+
+  // highlight modifier items
+  const modMap = { organ:'mi-organ', age:'mi-age', frail:'mi-frail', ps:'mi-ps', rt1:'mi-rt1', rt2:'mi-rt2', rt3:'mi-rt3' };
+  Object.entries({organ,age,frail,ps,rt1,rt2,rt3}).forEach(([k,v])=>{
+    const el=document.getElementById(modMap[k]);
+    if(el) el.className='mi'+(v?' on':'');
+  });
+
+  // cCR box
+  document.getElementById('ccr-box').style.display = organ ? '' : 'none';
+
+  const lines = [];
+  if (organ) {
+    if (dmL==='H')
+      lines.push('Modifier A: 장기 보존 선호 → TNT 완료 후 DRE + 내시경 + MRI 통합 cCR 평가 필수. cCR 달성 시 W&W 전략 MDT 논의. 단, 종양학적 안전성 유지 범위 내에서만 적용 (P1/P2 등 고위험에서 신중한 검토 필요). 초기 2년 집중 추적 필수.');
+    else
+      lines.push('Modifier A: 장기 보존 선호 → W&W 전략 적용 가능성 평가. DRE + 내시경 + MRI 통합 cCR 판정 기준 적용. 초기 2년 집중 추적 필수 (하단 cCR/W&W 기준 참조).');
+  }
+  if (age)   lines.push('Modifier B1: 고령이지만 기능적으로 양호(fit) → 연령 단독으로 치료 감량 불가. 표준 치료 원칙 유지. Geriatric Assessment(GA)를 통한 fit 확인 필요.');
+  if (frail) lines.push('Modifier B2: Frailty 확인(G8/CGA 취약성) → 치료 강도 및 목표 조정 필요. 유도화학요법 용량·스케줄 수정 고려. 지지요법(영양, 재활) 병행. ESMO/SIOG 권고문 참조 (Loh et al., ESMO Open 2024).');
+  if (ps)    lines.push('Modifier B3: Poor PS → 가역적 원인(빈혈, 통증, 영양 불량) 먼저 교정 시도. 비가역적 저하 확인 시 치료 목표 재설정(curative → palliative). MDT 공식 기록 필수.');
+  if (rt1)   lines.push('Modifier C1: RT 의학적 금기 → 전신화학요법 단독 또는 수술 우선 접근 검토. C1 적용 사유를 MDT 의사록에 구체적으로 기재.');
+  if (rt2)   lines.push('Modifier C2: 환자의 강한 RT 거부 → 충분한 설명 후 동의 재확인. 거부 지속 시 systemic-first + 선택적 수술 전략. 설명 및 거부 사실을 의무기록에 상세히 기재.');
+  if (rt3)   lines.push('Modifier C3: RT 접근성·물류 제한 → SCRT(단기 분할) 일정으로 물류 부담 최소화 검토. 불가 시 수술 우선 또는 전신치료 단독 접근.');
+
+  const panel = document.getElementById('mod-result');
+  const body  = document.getElementById('mod-result-bd');
+  if (lines.length > 0) {
+    body.innerHTML = lines.map(l=>`<div class="mod-result-item"><span style="flex-shrink:0;margin-top:2px;color:#1A6E3C">⚑</span><span>${l}</span></div>`).join('');
+    panel.style.display = '';
+  } else {
+    panel.style.display = 'none';
+  }
+}
+
+function resetAll() {
+  document.querySelectorAll('.dm-cb, .lr-cb, #mod-organ, #mod-age, #mod-frail, #mod-ps, #mod-rt1, #mod-rt2, #mod-rt3')
+    .forEach(cb => cb.checked = false);
+  update();
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+/* bind all checkboxes */
+document.querySelectorAll('.dm-cb, .lr-cb, #mod-organ, #mod-age, #mod-frail, #mod-ps, #mod-rt1, #mod-rt2, #mod-rt3')
+  .forEach(cb => cb.addEventListener('change', update));
+
+update();
+</script>
+</body>
+</html>
